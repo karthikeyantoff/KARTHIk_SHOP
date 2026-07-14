@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buy Product | Karthik Shop</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script>
+        if (localStorage.getItem('isLoggedIn') !== 'true') {
+            window.location.href = '/';
+        }
+    </script>
+</head>
+<body>
+
+    <header>
+        <div class="navbar">
+            <a href="/home" class="logo">Karthik Shop<span>Plus</span></a>
+            <div class="nav-links">
+                <span id="user-display" style="color: #ffffff; margin-right: 15px; font-weight: 500; font-size: 0.9rem;"></span>
+                <a href="#" onclick="logout()" class="admin-btn" style="background-color: transparent; border: 1px solid #ffffff; color: #ffffff; margin-right: 10px;">Logout</a>
+                <a href="/admin" class="admin-btn" target="_blank">Admin Panel</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Back to Home -->
+        <a href="/home" style="display: inline-block; margin-bottom: 20px; color: var(--primary-color); font-weight: 600;">&larr; Back to Products</a>
+
+        <div class="detail-container" id="detail-container">
+            <!-- Loading indicator -->
+            <div style="width: 100%; text-align: center; padding: 60px; color: var(--text-muted);">
+                Fetching product details...
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Karthik Shop. Built with Django ORM & FastAPI.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const username = localStorage.getItem('username');
+            if (username) {
+                document.getElementById('user-display').textContent = `Hello, ${username}`;
+            }
+
+            const urlParts = window.location.pathname.split('/');
+            const productId = urlParts[urlParts.length - 1] || urlParts[urlParts.length - 2];
+            
+            if (productId && !isNaN(productId)) {
+                fetchProductDetails(productId);
+            } else {
+                showError("Invalid Product ID.");
+            }
+        });
+
+        function logout() {
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('username');
+            window.location.href = '/';
+        }
+
+        async function fetchProductDetails(id) {
+            try {
+                const response = await fetch(`/api/products/${id}`);
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        throw new Error('Product not found.');
+                    }
+                    throw new Error('Server error occurred.');
+                }
+                const product = await response.json();
+                renderProductDetails(product);
+            } catch (error) {
+                console.error(error);
+                showError(error.message);
+            }
+        }
+
+        function renderProductDetails(product) {
+            const container = document.getElementById('detail-container');
+            const discount = 15;
+            const originalPrice = (parseFloat(product.price) * 1.15).toFixed(2);
+            
+            // Set dynamic title
+            document.title = `${product.name} - Buy Online | Karthik Shop`;
+
+            container.innerHTML = `
+                <div class="detail-left">
+                    <div class="detail-image-box">
+                        <img src="${product.image_url || 'https://via.placeholder.com/400'}" alt="${product.name}">
+                    </div>
+                    <div class="detail-actions">
+                        <button class="btn btn-cart" onclick="alert('Added to cart (Demo Only)! Click Buy Now to Checkout.')">Add To Cart</button>
+                        <button class="btn btn-buy" id="buy-now-btn" onclick="goToBilling(${product.id})">Buy Now</button>
+                    </div>
+                </div>
+                <div class="detail-right">
+                    <h2 class="detail-title">${product.name}</h2>
+                    <div class="rating-badge">${product.rating} ★ <span style="font-weight: normal; margin-left: 5px;">(${product.num_reviews} Ratings & ${Math.floor(product.num_reviews * 0.12)} Reviews)</span></div>
+                    
+                    <div class="detail-price-box">
+                        <div class="detail-price">$${product.price}</div>
+                        <div>
+                            <span class="price-original" style="font-size: 1rem;">$${originalPrice}</span>
+                            <span class="price-discount" style="font-size: 1rem; margin-left: 8px;">${discount}% off</span>
+                        </div>
+                        <p style="color: var(--green-success); font-size: 0.85rem; font-weight: 600; margin-top: 8px;">In Stock - Available for Next-Day Delivery</p>
+                    </div>
+
+                    <div class="detail-desc-box">
+                        <h3>Product Description</h3>
+                        <p class="detail-desc">${product.description}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function goToBilling(id) {
+            window.location.href = `/billing?product_id=${id}`;
+        }
+
+        function showError(message) {
+            const container = document.getElementById('detail-container');
+            container.innerHTML = `
+                <div style="width: 100%; text-align: center; padding: 40px; color: red; font-size: 1.1rem; font-weight: 600;">
+                    ${message}
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

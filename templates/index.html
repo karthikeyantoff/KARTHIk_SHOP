@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Karthik Shop | Best Offers on Electronics & Fashion</title>
+    <meta name="description" content="Shop local retail deals on premium watches, headphones, laptops, and smart TVs at Karthik Shop.">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script>
+        if (localStorage.getItem('isLoggedIn') !== 'true') {
+            window.location.href = '/';
+        }
+    </script>
+</head>
+<body>
+
+    <header>
+        <div class="navbar">
+            <a href="/home" class="logo">Karthik Shop<span>Plus</span></a>
+            <div class="nav-links">
+                <span id="user-display" style="color: #ffffff; margin-right: 15px; font-weight: 500; font-size: 0.9rem;"></span>
+                <a href="#" onclick="logout()" class="admin-btn" style="background-color: transparent; border: 1px solid #ffffff; color: #ffffff; margin-right: 10px;">Logout</a>
+                <a href="/admin" class="admin-btn" target="_blank">Admin Panel</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <h2 style="font-size: 1.4rem; font-weight: 600; margin-bottom: 16px;">Deals of the Day</h2>
+        
+        <div class="product-grid" id="product-grid">
+            <!-- Loading indicator -->
+            <div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--text-muted);">
+                Loading products...
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Karthik Shop. Built with Django ORM & FastAPI.</p>
+        <p style="margin-top: 4px; font-size: 0.75rem;">All images curated from Unsplash. Retail application demonstration.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const username = localStorage.getItem('username');
+            if (username) {
+                document.getElementById('user-display').textContent = `Hello, ${username}`;
+            }
+            fetchProducts();
+        });
+
+        function logout() {
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('username');
+            window.location.href = '/';
+        }
+
+        async function fetchProducts() {
+            try {
+                const response = await fetch('/api/products');
+                if (!response.ok) {
+                    throw new Error('Failed to fetch products');
+                }
+                const products = await response.ok ? await response.json() : [];
+                renderProducts(products);
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('product-grid').innerHTML = `
+                    <div style="grid-column: 1/-1; text-align: center; padding: 40px; color: red;">
+                        Failed to load products. Please check if the server is running.
+                    </div>
+                `;
+            }
+        }
+
+        function renderProducts(products) {
+            const grid = document.getElementById('product-grid');
+            if (products.length === 0) {
+                grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 40px;">No products available.</div>';
+                return;
+            }
+
+            grid.innerHTML = '';
+            products.forEach(product => {
+                // Calculate simulated discount details
+                const discount = 15; // 15% off
+                const originalPrice = (parseFloat(product.price) * 1.15).toFixed(2);
+                
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.id = `product-card-${product.id}`;
+                card.onclick = () => {
+                    window.location.href = `/product/${product.id}`;
+                };
+
+                card.innerHTML = `
+                    <div class="product-image-container">
+                        <img src="${product.image_url || 'https://via.placeholder.com/200'}" alt="${product.name}">
+                    </div>
+                    <div class="product-info">
+                        <h3 class="product-title" title="${product.name}">${product.name}</h3>
+                        <div class="rating-badge">${product.rating} ★</div>
+                        <p class="product-desc-snippet">${product.description}</p>
+                        <div class="product-price-row">
+                            <span class="price-actual">$${product.price}</span>
+                            <span class="price-original">$${originalPrice}</span>
+                            <span class="price-discount">${discount}% off</span>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>

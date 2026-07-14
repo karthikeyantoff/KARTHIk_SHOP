@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Karthik Shop</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .login-container {
+            max-width: 400px;
+            margin: 80px auto;
+            background-color: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 32px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .login-logo {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 700;
+            font-style: italic;
+            color: var(--primary-color);
+            margin-bottom: 24px;
+        }
+        .login-logo span {
+            font-size: 0.9rem;
+            color: #10b981;
+            font-style: normal;
+            font-weight: 600;
+            margin-left: 4px;
+        }
+        .error-message {
+            background-color: #ffebee;
+            color: #c62828;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            margin-bottom: 16px;
+            display: none;
+            text-align: center;
+            font-weight: 600;
+        }
+        .demo-credentials {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            margin-bottom: 20px;
+            border: 1px solid #c8e6c9;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="navbar" style="justify-content: center;">
+            <a href="/" class="logo">Karthik Shop<span>Plus</span></a>
+        </div>
+    </header>
+
+    <main>
+        <div class="login-container">
+            <div class="login-logo">Karthik Shop<span>Login</span></div>
+            
+            <div class="error-message" id="error-box">Invalid username or password.</div>
+
+            <div class="demo-credentials">
+                <strong>Demo Credentials:</strong><br>
+                Username: <code>admin</code><br>
+                Password: <code>adminpass</code>
+            </div>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" required placeholder="Enter username">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" required placeholder="Enter password">
+                </div>
+                <button type="submit" class="btn btn-buy" style="width: 100%; border-radius: 4px; padding: 14px; margin-top: 10px;">
+                    Log In
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Karthik Shop. All rights reserved.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // If already logged in, redirect to home page
+            if (localStorage.getItem('isLoggedIn') === 'true') {
+                window.location.href = '/home';
+            }
+
+            document.getElementById('login-form').addEventListener('submit', handleLogin);
+        });
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const errorBox = document.getElementById('error-box');
+            
+            errorBox.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        password: password
+                    })
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json();
+                    throw new Error(errData.detail || 'Login failed');
+                }
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Set login flag in localStorage
+                    localStorage.setItem('isLoggedIn', 'true');
+                    localStorage.setItem('username', data.username);
+                    // Redirect to ordering storefront homepage
+                    window.location.href = '/home';
+                } else {
+                    throw new Error('Invalid credentials');
+                }
+            } catch (error) {
+                console.error(error);
+                errorBox.textContent = error.message;
+                errorBox.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>

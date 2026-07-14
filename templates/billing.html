@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout | Karthik Shop</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script>
+        if (localStorage.getItem('isLoggedIn') !== 'true') {
+            window.location.href = '/';
+        }
+    </script>
+</head>
+<body>
+
+    <header>
+        <div class="navbar">
+            <a href="/home" class="logo">Karthik Shop<span>Plus</span></a>
+            <div class="nav-links">
+                <span id="user-display" style="color: #ffffff; margin-right: 15px; font-weight: 500; font-size: 0.9rem;"></span>
+                <a href="#" onclick="logout()" class="admin-btn" style="background-color: transparent; border: 1px solid #ffffff; color: #ffffff; margin-right: 10px;">Logout</a>
+                <a href="/admin" class="admin-btn" target="_blank">Admin Panel</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Back to Product -->
+        <a id="back-btn" href="/home" style="display: inline-block; margin-bottom: 20px; color: var(--primary-color); font-weight: 600;">&larr; Back</a>
+
+        <!-- Main Billing Layout -->
+        <div class="billing-layout" id="billing-container">
+            <!-- Form Details -->
+            <div class="billing-form-card">
+                <h3 class="billing-title">1. Delivery Address & Contact</h3>
+                <form id="checkout-form">
+                    <div class="form-group">
+                        <label for="name">Full Name</label>
+                        <input type="text" id="name" required placeholder="Enter your full name">
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email Address</label>
+                        <input type="email" id="email" required placeholder="Enter your email address">
+                    </div>
+                    <div class="form-group">
+                        <label>Quantity</label>
+                        <div class="qty-input">
+                            <button type="button" class="qty-btn" onclick="updateQty(-1)">-</button>
+                            <span class="qty-val" id="quantity-display">1</span>
+                            <button type="button" class="qty-btn" onclick="updateQty(1)">+</button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-buy" style="width: 100%; border-radius: 4px; padding: 18px;" id="place-order-btn">
+                        Place Order
+                    </button>
+                </form>
+            </div>
+
+            <!-- Price Summary Side Card -->
+            <div class="billing-summary-card" id="summary-card">
+                <h3 class="billing-title">Price Details</h3>
+                <div id="product-summary-detail" style="text-align: center; color: var(--text-muted); padding: 20px;">
+                    Loading product details...
+                </div>
+            </div>
+        </div>
+
+        <!-- Success Block (hidden initially) -->
+        <div class="success-card" id="success-block" style="display: none;">
+            <div class="success-icon">✓</div>
+            <h2 class="success-title">Order Placed Successfully!</h2>
+            <p class="success-text" id="success-message">Your order has been recorded. Thank you for shopping with us!</p>
+            <a href="/home" class="btn btn-buy" style="display: inline-block; width: auto; padding: 12px 30px; border-radius: 4px;">Continue Shopping</a>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Karthik Shop. Built with Django ORM & FastAPI.</p>
+    </footer>
+
+    <script>
+        let currentProduct = null;
+        let quantity = 1;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const username = localStorage.getItem('username');
+            if (username) {
+                document.getElementById('user-display').textContent = `Hello, ${username}`;
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            const productId = params.get('product_id');
+
+            if (productId && !isNaN(productId)) {
+                // Update back button to go back to product detail
+                document.getElementById('back-btn').href = `/product/${productId}`;
+                fetchProductForCheckout(productId);
+            } else {
+                document.getElementById('billing-container').innerHTML = `
+                    <div style="width: 100%; text-align: center; padding: 40px; color: red; font-size: 1.1rem; font-weight: 600;">
+                        No product selected. Please return to the homepage to select a product.
+                    </div>
+                `;
+            }
+
+            document.getElementById('checkout-form').addEventListener('submit', handlePlaceOrder);
+        });
+
+        function logout() {
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('username');
+            window.location.href = '/';
+        }
+
+        async function fetchProductForCheckout(id) {
+            try {
+                const response = await fetch(`/api/products/${id}`);
+                if (!response.ok) {
+                    throw new Error('Product not found.');
+                }
+                currentProduct = await response.json();
+                renderPriceDetails();
+            } catch (error) {
+                console.error(error);
+                document.getElementById('product-summary-detail').innerHTML = `
+                    <p style="color: red;">Error fetching product summary: ${error.message}</p>
+                `;
+            }
+        }
+
+        function renderPriceDetails() {
+            if (!currentProduct) return;
+
+            const summaryDiv = document.getElementById('summary-card');
+            const itemPrice = parseFloat(currentProduct.price);
+            const total = itemPrice * quantity;
+            const discount = (total * 0.15).toFixed(2); // 15% discount
+            const finalAmount = total.toFixed(2);
+            
+            summaryDiv.innerHTML = `
+                <h3 class="billing-title">Price Details</h3>
+                <div style="display: flex; gap: 16px; margin-bottom: 20px; align-items: center;">
+                    <img src="${currentProduct.image_url || 'https://via.placeholder.com/100'}" alt="${currentProduct.name}" style="width: 60px; height: 60px; object-fit: contain; border: 1px solid var(--border-color); border-radius: 4px; padding: 4px;">
+                    <div>
+                        <h4 style="font-size: 0.95rem; font-weight: 600;">${currentProduct.name}</h4>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">$${itemPrice.toFixed(2)} each</p>
+                    </div>
+                </div>
+                <div class="summary-row">
+                    <span>Price (${quantity} items)</span>
+                    <span>$${(total + parseFloat(discount)).toFixed(2)}</span>
+                </div>
+                <div class="summary-row">
+                    <span>Discount (15% OFF)</span>
+                    <span class="green-text">-$${discount}</span>
+                </div>
+                <div class="summary-row">
+                    <span>Delivery Charges</span>
+                    <span class="green-text">FREE</span>
+                </div>
+                <div class="summary-row summary-total">
+                    <span>Total Amount</span>
+                    <span>$${finalAmount}</span>
+                </div>
+                <p style="font-size: 0.8rem; color: var(--green-success); font-weight: 600; margin-top: 12px; text-align: center;">
+                    You will save $${discount} on this order
+                </p>
+            `;
+        }
+
+        function updateQty(delta) {
+            const newQty = quantity + delta;
+            if (newQty >= 1 && newQty <= 10) {
+                quantity = newQty;
+                document.getElementById('quantity-display').textContent = quantity;
+                renderPriceDetails();
+            }
+        }
+
+        async function handlePlaceOrder(e) {
+            e.preventDefault();
+            
+            if (!currentProduct) {
+                alert("Product details not loaded. Please try again.");
+                return;
+            }
+
+            const name = document.getElementById('name').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const total = (parseFloat(currentProduct.price) * quantity).toFixed(2);
+
+            const placeOrderBtn = document.getElementById('place-order-btn');
+            placeOrderBtn.disabled = true;
+            placeOrderBtn.innerText = "Processing...";
+
+            try {
+                const response = await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        product_id: currentProduct.id,
+                        customer_name: name,
+                        customer_email: email,
+                        quantity: quantity
+                    })
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json();
+                    throw new Error(errData.detail || 'Failed to place order');
+                }
+
+                const result = await response.json();
+
+                // Order successful, display success container
+                document.getElementById('billing-container').style.display = 'none';
+                document.getElementById('back-btn').style.display = 'none';
+                
+                const successMsg = document.getElementById('success-message');
+                successMsg.innerHTML = `Thank you <strong>${name}</strong>! Your order for <strong>${quantity}x ${currentProduct.name}</strong> total of <strong>$${total}</strong> has been successfully placed. Order ID is #${result.order_id}.`;
+                
+                document.getElementById('success-block').style.display = 'block';
+
+            } catch (error) {
+                console.error(error);
+                alert(`Order creation failed: ${error.message}`);
+                placeOrderBtn.disabled = false;
+                placeOrderBtn.innerText = "Place Order";
+            }
+        }
+    </script>
+</body>
+</html>
